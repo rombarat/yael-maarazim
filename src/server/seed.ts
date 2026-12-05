@@ -5,6 +5,7 @@
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { CATALOG_UPDATE_REV } from "../config/catalog-update";
 import type { Db } from "./db-core";
 
 type SeedVariant = { id: string; label: string; price: number };
@@ -96,6 +97,8 @@ export async function seedCatalog(db: Db, catalog: Catalog, { wipeOrders = false
   await db.query("delete from products");
   await db.query("delete from categories");
   await db.query("delete from images");
+  // A fresh catalog already holds every pending update, and its banner photo was just deleted.
+  await db.query("update business_settings set banner_url = null, catalog_rev = $1 where id = 1", [CATALOG_UPDATE_REV]);
 
   if (catalog.settings) {
     const entries = Object.entries(catalog.settings).filter(([k]) => SETTINGS_KEYS.includes(k));
@@ -405,4 +408,26 @@ export async function applyCatalogUpdates(db: Db, catalog: Catalog, { seedDir = 
     }
   }
   return done;
+}
+
+/**
+ * The admin's "update the site" button: applies sync.images and sync.updates once per CATALOG_UPDATE_REV.
+ * The store is claimed first, so two clicks (or two tabs) can't apply it twice; on failure the claim is undone.
+ */
+export async function applyPendingCatalogUpdate(db: Db) {
+  const [prev] = await db.query<{ rev: string | null }>("select catalog_rev as rev from business_settings where id = 1");
+  const claimed = await db.query(
+    "update business_settings set catalog_rev = $1 where id = 1 and catalog_rev is distinct from $1 returning id",
+    [CATALOG_UPDATE_REV],
+  );
+  if (claimed.length === 0) return { alreadyApplied: true as const };
+  try {
+    const catalog = await readCatalog();
+    const imagesReplaced = await replaceCatalogImages(db, catalog);
+    const updates = await applyCatalogUpdates(db, catalog);
+    return { alreadyApplied: false as const, imagesReplaced, updates };
+  } catch (e) {
+    await db.query("update business_settings set catalog_rev = $1 where id = 1", [prev?.rev ?? null]);
+    throw e;
+  }
 }

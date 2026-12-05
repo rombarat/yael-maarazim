@@ -11,13 +11,20 @@ import { formatPrice, formatRelative, formatTime } from "@/lib/format";
 import { pickupLabel } from "@/lib/admin-format";
 import { ACTIVE_STATUSES } from "@/lib/order-status";
 import { ownerGreetingName } from "@/config/brand";
+import { CATALOG_UPDATE_REV, CATALOG_UPDATE_SUMMARY } from "@/config/catalog-update";
+import { CatalogUpdateCard } from "@/components/admin/catalog-update-card";
+import { queryOne } from "@/server/db";
 
 function israelMonth(iso: string) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit" }).format(new Date(iso));
 }
 
 export default async function DashboardPage() {
-  const orders = await getOrders();
+  const [orders, rev] = await Promise.all([
+    getOrders(),
+    queryOne<{ rev: string | null }>("select catalog_rev as rev from business_settings where id = 1"),
+  ]);
+  const updatePending = rev?.rev !== CATALOG_UPDATE_REV;
   const now = israelNow();
   const today = now.date;
   const hour = Math.floor(now.minutes / 60);
@@ -59,6 +66,8 @@ export default async function DashboardPage() {
           </LinkButton>
         }
       />
+
+      {updatePending && <CatalogUpdateCard items={CATALOG_UPDATE_SUMMARY} />}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
