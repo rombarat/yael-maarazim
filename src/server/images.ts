@@ -22,7 +22,7 @@ export async function loadImage(id: string) {
   return row ? { contentType: row.content_type, bytes: Buffer.from(row.b64, "base64") } : null;
 }
 
-/** Removes a stored image once no product or category points at it. Static /public paths are ignored. */
+/** Removes a stored image once no product, category or the site banner points at it. Static /public paths are ignored. */
 export async function deleteImageIfUnused(url: string) {
   if (!url.startsWith(IMAGE_PREFIX)) return;
   const id = url.slice(IMAGE_PREFIX.length);
@@ -30,7 +30,38 @@ export async function deleteImageIfUnused(url: string) {
   await query(
     `delete from images where id = $1
        and not exists (select 1 from products where image_url = $2)
-       and not exists (select 1 from categories where image_url = $2)`,
+       and not exists (select 1 from categories where image_url = $2)
+       and not exists (select 1 from business_settings where banner_url = $2)`,
     [id, url],
   );
+}
+
+/** The file id in a Google Drive share link (…/file/d/ID/view, …open?id=ID, …uc?id=ID). */
+export function driveFileId(link: string) {
+  const s = link.trim();
+  const m = s.match(/\/(?:file\/)?d\/([\w-]{20,})/) ?? s.match(/[?&]id=([\w-]{20,})/);
+  if (m) return m[1];
+  return /^[\w-]{25,}$/.test(s) ? s : null;
+}
+
+const GOOGLE_HOST = /(^|\.)(google\.com|googleusercontent\.com)$/;
+
+/**
+ * Copies a photo from a Google Drive share link into the database, at most 1600px wide.
+ * Works only when the file is shared as "anyone with the link"; otherwise Google answers with a
+ * sign-in page and this returns "PRIVATE".
+ */
+export async function importDriveImage(link: string): Promise<{ url: string } | { error: "BAD_LINK" | "PRIVATE" | "NOT_IMAGE" | "TOO_LARGE" }> {
+  const id = driveFileId(link);
+  if (!id) return { error: "BAD_LINK" };
+  for (const src of [`https://drive.google.com/thumbnail?id=${id}&sz=w1600`, `https://drive.google.com/uc?export=download&id=${id}`]) {
+    const res = await fetch(src, { redirect: "follow", cache: "no-store", signal: AbortSignal.timeout(15000) }).catch(() => null);
+    if (!res?.ok || !GOOGLE_HOST.test(new URL(res.url).hostname)) continue;
+    const type = (res.headers.get("content-type") ?? "").split(";")[0].trim();
+    if (!IMAGE_TYPES.includes(type)) continue;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.length > MAX_IMAGE_BYTES) return { error: "TOO_LARGE" };
+    return { url: await saveImage(bytes, type) };
+  }
+  return { error: "PRIVATE" };
 }

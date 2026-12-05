@@ -8,6 +8,7 @@ import path from "node:path";
 import type { Db } from "./db-core";
 
 type SeedVariant = { id: string; label: string; price: number };
+type SeedChoice = { id: string; label: string; options: string[] };
 type SeedProduct = {
   category: string;
   name: string;
@@ -19,6 +20,7 @@ type SeedProduct = {
   is_featured?: boolean;
   tags?: string[];
   variants?: SeedVariant[];
+  choices?: SeedChoice[];
 };
 type SeedOrder = {
   customer_name: string;
@@ -42,6 +44,11 @@ type SyncPlan = {
   remove?: { category: string; name: string }[];
   /** Photos to replace on existing products; applied only on request (replaceCatalogImages). */
   images?: { category: string; name: string; image: string }[];
+  /**
+   * Targeted changes to a live store, applied only on request (applyCatalogUpdates): add a catalog product
+   * that is missing (right after `after`), set a product's customer choices, drop tags. Nothing else is touched.
+   */
+  updates?: { category: string; name: string; addIfMissing?: boolean; after?: string; choices?: SeedChoice[]; removeTags?: string[] }[];
 };
 export type Catalog = {
   settings?: Record<string, unknown>;
@@ -115,12 +122,12 @@ export async function seedCatalog(db: Db, catalog: Catalog, { wipeOrders = false
     const sort = (order.get(p.category) ?? 0) + 1;
     order.set(p.category, sort);
     await db.query(
-      `insert into products (category_id, name, description, price, unit_label, image_url, is_available, is_featured, tags, variants, sort_order)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11)`,
+      `insert into products (category_id, name, description, price, unit_label, image_url, is_available, is_featured, tags, variants, choices, sort_order)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$12::jsonb,$11)`,
       [
         categoryId, p.name, p.description ?? "", p.price, p.unit_label ?? "",
         await storeImage(db, seedDir, p.image, images),
-        p.is_available ?? true, p.is_featured ?? false, p.tags ?? [], JSON.stringify(p.variants ?? []), sort,
+        p.is_available ?? true, p.is_featured ?? false, p.tags ?? [], JSON.stringify(p.variants ?? []), sort, JSON.stringify(p.choices ?? []),
       ],
     );
   }
@@ -169,13 +176,13 @@ export async function addMissingFromCatalog(db: Db, catalog: Catalog, { seedDir 
     if (!added.categories.includes(p.category) && !empty.has(p.category)) continue;
     const categoryId = categoryIds.get(p.category)!;
     await db.query(
-      `insert into products (category_id, name, description, price, unit_label, image_url, is_available, is_featured, tags, variants, sort_order)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,
+      `insert into products (category_id, name, description, price, unit_label, image_url, is_available, is_featured, tags, variants, choices, sort_order)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11::jsonb,
                (select coalesce(max(sort_order), 0) + 1 from products where category_id = $1))`,
       [
         categoryId, p.name, p.description ?? "", p.price, p.unit_label ?? "",
         await storeImage(db, seedDir, p.image, images),
-        p.is_available ?? true, p.is_featured ?? false, p.tags ?? [], JSON.stringify(p.variants ?? []),
+        p.is_available ?? true, p.is_featured ?? false, p.tags ?? [], JSON.stringify(p.variants ?? []), JSON.stringify(p.choices ?? []),
       ],
     );
     added.products.push(p.name);
@@ -309,9 +316,9 @@ export async function syncCatalog(db: Db, catalog: Catalog, { seedDir = path.joi
         done.updated.push(p.name);
       } else {
         await db.query(
-          `insert into products (category_id, name, description, price, unit_label, image_url, is_available, is_featured, tags, variants, sort_order)
-           values ($1,$2,$3,$4,$5,$6,true,false,$7,$8::jsonb,0)`,
-          [categoryId, p.name, p.description ?? "", p.price, p.unit_label ?? "", await storeImage(db, seedDir, p.image, images), p.tags ?? [], JSON.stringify(p.variants ?? [])],
+          `insert into products (category_id, name, description, price, unit_label, image_url, is_available, is_featured, tags, variants, choices, sort_order)
+           values ($1,$2,$3,$4,$5,$6,true,false,$7,$8::jsonb,$9::jsonb,0)`,
+          [categoryId, p.name, p.description ?? "", p.price, p.unit_label ?? "", await storeImage(db, seedDir, p.image, images), p.tags ?? [], JSON.stringify(p.variants ?? []), JSON.stringify(p.choices ?? [])],
         );
         done.added.push(p.name);
       }
@@ -352,4 +359,50 @@ export async function replaceCatalogImages(db: Db, catalog: Catalog, { seedDir =
     replaced.push(r.name);
   }
   return replaced;
+}
+
+/**
+ * Applies catalog.sync.updates to a live store: adds each missing product flagged `addIfMissing` (from catalog.products,
+ * placed right after `after`), sets `choices` and drops `removeTags` on the named products. Prices, photos, names and
+ * everything else the owner may have changed are left alone. Safe to run twice.
+ */
+export async function applyCatalogUpdates(db: Db, catalog: Catalog, { seedDir = path.join(process.cwd(), "seed") } = {}) {
+  const done = { added: [] as string[], choices: [] as string[], tags: [] as string[] };
+  const images = new Map<string, string>();
+  for (const u of catalog.sync?.updates ?? []) {
+    const [cat] = await db.query<{ id: string }>("select id::text from categories where name = $1 limit 1", [u.category]);
+    if (!cat) continue;
+    const find = async (name: string) =>
+      (await db.query<{ id: string; sort_order: number }>(
+        "select id::text, sort_order from products where category_id = $1 and name = $2 limit 1",
+        [cat.id, name],
+      ))[0];
+    let row = await find(u.name);
+    const p = catalog.products.find((x) => x.category === u.category && x.name === u.name);
+    if (!row && u.addIfMissing && p) {
+      const after = u.after ? await find(u.after) : undefined;
+      const pos = after
+        ? after.sort_order + 1
+        : Number((await db.query<{ n: number }>("select coalesce(max(sort_order), 0) + 1 as n from products where category_id = $1", [cat.id]))[0].n);
+      await db.query("update products set sort_order = sort_order + 1 where category_id = $1 and sort_order >= $2", [cat.id, pos]);
+      await db.query(
+        `insert into products (category_id, name, description, price, unit_label, image_url, is_available, is_featured, tags, variants, choices, sort_order)
+         values ($1,$2,$3,$4,$5,$6,true,false,$7,$8::jsonb,$9::jsonb,$10)`,
+        [cat.id, p.name, p.description ?? "", p.price, p.unit_label ?? "", await storeImage(db, seedDir, p.image, images), p.tags ?? [],
+         JSON.stringify(p.variants ?? []), JSON.stringify(p.choices ?? []), pos],
+      );
+      done.added.push(p.name);
+      row = await find(u.name);
+    }
+    if (!row) continue;
+    if (u.choices) {
+      await db.query("update products set choices = $1::jsonb where id = $2", [JSON.stringify(u.choices), row.id]);
+      done.choices.push(u.name);
+    }
+    if (u.removeTags?.length) {
+      await db.query("update products set tags = array(select t from unnest(tags) t where t <> all($1::text[])) where id = $2", [u.removeTags, row.id]);
+      done.tags.push(u.name);
+    }
+  }
+  return done;
 }

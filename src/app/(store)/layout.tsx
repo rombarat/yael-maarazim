@@ -4,6 +4,7 @@ import { CartDrawer } from "@/components/store/cart-drawer";
 import { CookieConsent } from "@/components/store/cookie-consent";
 import { ProductDialog } from "@/components/store/product-dialog";
 import { StoreToaster } from "@/components/store/store-toaster";
+import { WhatsAppFab } from "@/components/store/whatsapp-fab";
 import { CartHydrator } from "@/lib/cart-store";
 import { getCategories, getProducts, getSettings } from "@/lib/catalog";
 import { LangProvider } from "@/i18n/client";
@@ -35,6 +36,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           categories={categories}
           settings={localizeSettings(settings, lang)}
         />
+        <WhatsAppFab phone={settings.phone} />
         <CookieConsent />
         <StoreToaster />
       </LangProvider>

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Trash2 } from "lucide-react";
-import { useCart, type CartLine } from "@/lib/cart-store";
+import { lineDetail, useCart, type CartLine } from "@/lib/cart-store";
 import { formatPrice } from "@/lib/format";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { MAX_QTY } from "@/lib/cart-store";
@@ -29,7 +29,7 @@ export function CartLines({ lines, compact = false }: { lines: CartLine[]; compa
               <div className="min-w-0">
                 <p className="font-semibold leading-snug">{line.name}</p>
                 <p className="text-[14px] text-muted">
-                  {line.variantLabel ?? line.unitLabel}
+                  {lineDetail(line)}
                   {!compact && !line.unavailable && <span className="tabular"> | {formatPrice(line.unitPrice, lang)} {t.cart.perUnit}</span>}
                 </p>
               </div>

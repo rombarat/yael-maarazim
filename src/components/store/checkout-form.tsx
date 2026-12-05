@@ -142,7 +142,7 @@ export function CheckoutForm({ settings, blocked }: { settings: BusinessSettings
       accepted_terms: true,
       items: lines
         .filter((l) => !l.unavailable)
-        .map((l) => ({ product_id: l.productId, variant_id: l.variantId, quantity: l.quantity })),
+        .map((l) => ({ product_id: l.productId, variant_id: l.variantId, choices: l.choices ?? [], quantity: l.quantity })),
     }).catch(() => ({ ok: false as const, error: "NETWORK" }));
 
     if (!res.ok) {

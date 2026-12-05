@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { getDb } from "@/server/db";
-import { addMissingFromCatalog, readCatalog, renameAndOrderCategories, replaceCatalogImages, syncCatalog } from "@/server/seed";
+import { addMissingFromCatalog, applyCatalogUpdates, readCatalog, renameAndOrderCategories, replaceCatalogImages, syncCatalog } from "@/server/seed";
 
 /**
  * Adds the categories from seed/catalog.json that the live database doesn't have yet, with their products,
@@ -12,7 +12,8 @@ import { addMissingFromCatalog, readCatalog, renameAndOrderCategories, replaceCa
  * (the same fields as in the admin); `{ "renameCategories": { "old": "new" }, "orderCategories": true }`
  * renames categories first and then puts them in the catalog's order; `{ "syncCatalog": true }` applies the
  * catalog's `sync` plan (aligns the listed categories with the printed catalog: prices, options, new items), and
- * `{ "replaceImages": true }` swaps in the photos listed in `sync.images` (once per change).
+ * `{ "replaceImages": true }` swaps in the photos listed in `sync.images` (once per change), and
+ * `{ "applyUpdates": true }` applies `sync.updates` (adds the listed new products, sets customer choices, drops tags).
  */
 export const maxDuration = 60;
 
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
     orderCategories?: unknown;
     syncCatalog?: unknown;
     replaceImages?: unknown;
+    applyUpdates?: unknown;
   } | null;
   const db = await getDb();
   const catalog = await readCatalog();
@@ -48,6 +50,7 @@ export async function POST(request: Request) {
   if (categories) categories.order = (await renameAndOrderCategories(db, catalog, {})).order;
   const synced = body?.syncCatalog === true ? await syncCatalog(db, catalog) : null;
   const imagesReplaced = body?.replaceImages === true ? await replaceCatalogImages(db, catalog) : null;
+  const updates = body?.applyUpdates === true ? await applyCatalogUpdates(db, catalog) : null;
   if (body?.enableDelivery === true) await db.query("update business_settings set delivery_enabled = true where id = 1");
   const hours = body?.minLeadHours;
   if (typeof hours === "number" && Number.isInteger(hours) && hours >= 0 && hours <= 336) {
@@ -56,5 +59,5 @@ export async function POST(request: Request) {
   const [s] = await db.query<{ delivery_enabled: boolean; min_lead_hours: number }>(
     "select delivery_enabled, min_lead_hours from business_settings where id = 1",
   );
-  return Response.json({ ok: true, ...added, categoryChanges: categories, catalogSync: synced, imagesReplaced, deliveryEnabled: s.delivery_enabled, minLeadHours: s.min_lead_hours });
+  return Response.json({ ok: true, ...added, categoryChanges: categories, catalogSync: synced, imagesReplaced, updates, deliveryEnabled: s.delivery_enabled, minLeadHours: s.min_lead_hours });
 }

@@ -26,7 +26,7 @@ export function ProductCard({ product, contactOnly = false, phone = "", priority
   const openDrawer = useCart((s) => s.openDrawer);
   const lang = useLang();
   const t = useT();
-  const needsChoice = product.variants.length > 0;
+  const needsChoice = product.variants.length > 0 || product.choices.length > 0;
   const soldOut = !product.is_available;
   const showPrice = !contactOnly || Number(product.price) > 0;
 

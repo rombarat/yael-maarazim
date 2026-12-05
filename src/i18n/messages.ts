@@ -15,7 +15,8 @@ const he = {
   },
 
   intro: {
-    title: "מארזים, עוגות, מגשי אירוח ועיצובי פירות, בעבודת יד ובאהבה",
+    title: "עיצוב פירות, מגשי אירוח, קינוחים ועוגות",
+    subtitle: "בעבודת יד ובאהבה",
     line: "כל המוצרים בכשרות מהודרת, מהחומרים הכי משובחים וטריים.",
     deliveryArea: (area: string) => `משלוחים באזור ${area}`,
     pickupOnly: "איסוף עצמי",
@@ -45,6 +46,7 @@ const he = {
     inquiry: (name: string) => `היי יעל, אשמח לפרטים על ${name}`,
     arrange: "לתיאום בוואטסאפ",
     arrangeAria: (name: string) => `תיאום ${name} בוואטסאפ`,
+    fab: "כתבו לנו בוואטסאפ",
   },
 
   product: {
@@ -62,6 +64,8 @@ const he = {
     leadTime: (h: number) => `מומלץ להזמין מראש, לפחות ${h} שעות לפני`,
     soldOutBody: "המוצר לא זמין להזמנה בימים אלה. שווה לבדוק שוב בקרוב.",
     chooseOption: "בחרו אפשרות",
+    chooseGroup: (label: string) => `בחרו ${label}`,
+    pickRequired: (label: string) => `צריך לבחור ${label} לפני ההוספה לסל`,
     addToCart: "הוספה לסל",
   },
 
@@ -234,7 +238,8 @@ const en: Messages = {
   },
 
   intro: {
-    title: "Gift boxes, cakes, hosting trays and fruit designs, handmade with love",
+    title: "Fruit designs, hosting platters, desserts and cakes",
+    subtitle: "Handmade with love",
     line: "Everything is strictly kosher (mehadrin), made from the finest, freshest ingredients.",
     deliveryArea: (area) => `Delivery to ${area}`,
     pickupOnly: "Pickup",
@@ -264,6 +269,7 @@ const en: Messages = {
     inquiry: (name) => `Hi Yael, I'd like details about: ${name}`,
     arrange: "WhatsApp us",
     arrangeAria: (name) => `Arrange ${name} on WhatsApp`,
+    fab: "Message us on WhatsApp",
   },
 
   product: {
@@ -281,6 +287,8 @@ const en: Messages = {
     leadTime: (h) => `We recommend ordering ahead, at least ${h} hours before`,
     soldOutBody: "This item can't be ordered right now. Check back soon.",
     chooseOption: "Choose an option",
+    chooseGroup: (label) => `Choose ${label.toLowerCase()}`,
+    pickRequired: (label) => `Please choose ${label.toLowerCase()} before adding to the cart`,
     addToCart: "Add to cart",
   },
 

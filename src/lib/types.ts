@@ -4,6 +4,16 @@ export type Variant = {
   price: number;
 };
 
+/**
+ * A choice the customer must make that doesn't change the price, e.g. {label:"סוג", options:["חלבי","פרווה"]}.
+ * Picked by index, so the English site can show translated options while the order keeps the Hebrew ones.
+ */
+export type ChoiceGroup = {
+  id: string;
+  label: string;
+  options: string[];
+};
+
 export type Category = {
   id: string;
   name: string;
@@ -23,6 +33,7 @@ export type Product = {
   is_featured: boolean;
   tags: string[];
   variants: Variant[];
+  choices: ChoiceGroup[];
   sort_order: number;
 };
 
@@ -47,6 +58,8 @@ export type BusinessSettings = {
   time_zone: string;
   delivery_enabled: boolean;
   delivery_notes: string;
+  /** Wide photo under the intro on the home page; null hides it. */
+  banner_url: string | null;
 };
 
 export type BlockedDate = { date: string; reason: string };

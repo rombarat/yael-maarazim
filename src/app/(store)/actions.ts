@@ -1,7 +1,8 @@
 "use server";
 
 import { z } from "zod";
-import { queryOne } from "@/server/db";
+import { query, queryOne } from "@/server/db";
+import { choiceLabelsFor } from "@/lib/choices";
 import { getProductsByIds } from "@/lib/catalog";
 import { localizeProduct } from "@/i18n/catalog";
 import { getLang } from "@/i18n/server";
@@ -29,6 +30,8 @@ const orderInput = z.object({
       z.object({
         product_id: z.string().uuid(),
         variant_id: z.string().max(40).nullable(),
+        /** Picked option per choice group of the product (index), e.g. [1] for "פרווה". */
+        choices: z.array(z.number().int().min(0).max(30)).max(6).default([]),
         quantity: z.number().int().min(1).max(50),
       }),
     )
@@ -63,18 +66,55 @@ export async function placeOrder(input: z.input<typeof orderInput>): Promise<Act
   if (o.greeting) lines.push(`ברכה למשלוח: ${o.greeting}`);
   const notes = [...lines, o.notes].filter(Boolean).join("\n");
 
+  // Choices (dairy/parve, flavour…) don't change the price, so place_order() doesn't know them: check them here,
+  // in Hebrew from the database, and write them next to the size on the order lines once the order is in.
+  const products = new Map((await getProductsByIds(o.items.map((i) => i.product_id))).map((p) => [p.id, p]));
+  const picked: { productId: string; variantId: string | null; quantity: number; labels: string[] }[] = [];
+  for (const item of o.items) {
+    const product = products.get(item.product_id);
+    if (!product) continue; // place_order reports it
+    const labels = choiceLabelsFor(product.choices, item.choices);
+    if (!labels) return { ok: false, error: `VARIANT_REQUIRED:${product.name}` };
+    if (labels.length) picked.push({ productId: product.id, variantId: item.variant_id, quantity: item.quantity, labels });
+  }
+
   try {
     const row = await queryOne<{ r: { id: string } }>(
       "select place_order($1, $2, $3, $4::date, $5::time, $6::jsonb, $7, $8) as r",
       [o.name, o.phone, notes, o.date, o.time, JSON.stringify(o.items), o.fulfillment, address],
     );
-    return { ok: true, data: { id: row!.r.id } };
+    const orderId = row!.r.id;
+    if (picked.length) await labelChoices(orderId, picked, products).catch((e) => console.error("labelling choices failed", e));
+    return { ok: true, data: { id: orderId } };
   } catch (e) {
     const message = e instanceof Error ? e.message : "";
     // Only pass through our own codes, never raw database errors.
     const code = /^[A-Z_]+(:.*)?$/.test(message) ? message : "UNKNOWN";
     if (code === "UNKNOWN") console.error("placeOrder failed", e);
     return { ok: false, error: code };
+  }
+}
+
+/**
+ * Adds the picked choices to the order lines: "20 כוסיות" becomes "20 כוסיות · פרווה". Lines of the same product,
+ * size and quantity are interchangeable apart from their choices, so each one takes the next matching line.
+ */
+async function labelChoices(
+  orderId: string,
+  picked: { productId: string; variantId: string | null; quantity: number; labels: string[] }[],
+  products: Map<string, Product>,
+) {
+  const rows = await query<{ id: string; product_id: string; variant_label: string | null; quantity: number }>(
+    "select id::text, product_id::text, variant_label, quantity from order_items where order_id = $1",
+    [orderId],
+  );
+  const used = new Set<string>();
+  for (const p of picked) {
+    const variantLabel = products.get(p.productId)?.variants.find((v) => v.id === p.variantId)?.label ?? null;
+    const row = rows.find((r) => !used.has(r.id) && r.product_id === p.productId && r.quantity === p.quantity && r.variant_label === variantLabel);
+    if (!row) continue;
+    used.add(row.id);
+    await query("update order_items set variant_label = $1 where id = $2", [[variantLabel, ...p.labels].filter(Boolean).join(" · "), row.id]);
   }
 }
 

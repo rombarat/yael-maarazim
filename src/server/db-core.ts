@@ -56,8 +56,40 @@ async function createPglite(): Promise<Db> {
   };
 }
 
+/**
+ * Columns added after the store went live. A live database gets them on the first query after a deploy,
+ * so a new version never needs a manual migration step. Each statement is also in db/schema.sql.
+ * Checked through information_schema first, so a warm database takes no table lock.
+ */
+const LATE_COLUMNS: { table: string; column: string; ddl: string }[] = [
+  { table: "products", column: "choices", ddl: "alter table products add column if not exists choices jsonb not null default '[]'::jsonb" },
+  { table: "business_settings", column: "banner_url", ddl: "alter table business_settings add column if not exists banner_url text" },
+];
+
+async function addLateColumns(db: Db) {
+  try {
+    const have = await db.query<{ t: string; c: string }>(
+      `select table_name as t, column_name as c from information_schema.columns
+        where table_schema = current_schema() and table_name = any($1::text[])`,
+      [[...new Set(LATE_COLUMNS.map((l) => l.table))]],
+    );
+    const tables = new Set(have.map((r) => r.t));
+    for (const l of LATE_COLUMNS) {
+      // A fresh database (no tables yet) gets everything from db/schema.sql instead.
+      if (!tables.has(l.table) || have.some((r) => r.t === l.table && r.c === l.column)) continue;
+      await db.query(l.ddl);
+    }
+  } catch (e) {
+    console.error("adding late columns failed", e);
+  }
+}
+
 export function getDb(): Promise<Db> {
-  g.__storeDb ??= process.env.DATABASE_URL ? createNeon(process.env.DATABASE_URL) : createPglite();
+  g.__storeDb ??= (async () => {
+    const db = await (process.env.DATABASE_URL ? createNeon(process.env.DATABASE_URL) : createPglite());
+    await addLateColumns(db);
+    return db;
+  })();
   return g.__storeDb;
 }
 

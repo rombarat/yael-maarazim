@@ -19,6 +19,9 @@ export function AddToCart({ product, inDialog = false, onAdded }: { product: Pro
   const add = useCart((s) => s.add);
   const openDrawer = useCart((s) => s.openDrawer);
   const [variantId, setVariantId] = useState<string | null>(product.variants[0]?.id ?? null);
+  // No option is picked for the customer: a wrong "dairy" or "parve" is worse than one more tap.
+  const [picks, setPicks] = useState<(number | null)[]>(() => product.choices.map(() => null));
+  const [missing, setMissing] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const lang = useLang();
   const t = useT();
@@ -36,7 +39,12 @@ export function AddToCart({ product, inDialog = false, onAdded }: { product: Pro
   const unitPrice = Number(variant?.price ?? product.price);
 
   const handleAdd = () => {
-    add({ product, variantId, quantity });
+    if (picks.some((p) => p === null)) {
+      setMissing(true);
+      document.getElementById(`choice-${product.choices[picks.findIndex((p) => p === null)]?.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    add({ product, variantId, choices: picks as number[], quantity });
     toast.success(t.product.added(product.name), { toasterId: STORE_TOASTER, action: { label: t.product.toCart, onClick: openDrawer } });
     setQuantity(1);
     onAdded?.();
@@ -71,6 +79,41 @@ export function AddToCart({ product, inDialog = false, onAdded }: { product: Pro
           </div>
         </fieldset>
       )}
+
+      {product.choices.map((group, gi) => {
+        const unpicked = missing && picks[gi] === null;
+        return (
+          <fieldset key={group.id} id={`choice-${group.id}`} className="mb-6 scroll-mt-24" aria-describedby={unpicked ? `choice-err-${group.id}` : undefined}>
+            <legend className="mb-2.5 text-[15px] font-semibold">{t.product.chooseGroup(group.label)}</legend>
+            <div className="flex flex-wrap gap-2">
+              {group.options.map((option, oi) => (
+                <label
+                  key={oi}
+                  className={clsx(
+                    "flex min-h-12 cursor-pointer items-center rounded-xl border px-4 font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand",
+                    picks[gi] === oi ? "border-ink bg-white" : unpicked ? "border-alert bg-white" : "border-line bg-white hover:border-brand/40",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={`choice-${group.id}`}
+                    value={oi}
+                    checked={picks[gi] === oi}
+                    onChange={() => setPicks((list) => list.map((p, j) => (j === gi ? oi : p)))}
+                    className="sr-only"
+                  />
+                  {option}
+                </label>
+              ))}
+            </div>
+            {unpicked && (
+              <p id={`choice-err-${group.id}`} role="alert" className="mt-2 text-[15px] font-semibold text-alert">
+                {t.product.pickRequired(group.label)}
+              </p>
+            )}
+          </fieldset>
+        );
+      })}
 
       {/* Inline on desktop, pinned to the bottom of the screen (or of the dialog) on phones */}
       <div

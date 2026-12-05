@@ -4,7 +4,7 @@ import { z } from "zod";
 import { query, queryOne } from "@/server/db";
 import { UnauthorizedError, endSession, requireAdmin, startSession } from "@/server/auth";
 import { hashPassword, verifyPassword } from "@/server/passwords";
-import { deleteImageIfUnused } from "@/server/images";
+import { deleteImageIfUnused, importDriveImage } from "@/server/images";
 import { IS_DEMO } from "@/lib/demo";
 import { ORDER_STATUSES, type ActionResult } from "@/lib/types";
 
@@ -98,6 +98,16 @@ const productInput = z.object({
   is_featured: z.boolean(),
   tags: z.array(z.string().trim().min(1).max(30)).max(12),
   variants: z.array(z.object({ id: z.string().min(1).max(40), label: z.string().trim().min(1).max(40), price })).max(10),
+  choices: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(40),
+        label: z.string().trim().min(1).max(40),
+        options: z.array(z.string().trim().min(1).max(40)).min(2).max(12),
+      }),
+    )
+    .max(4)
+    .default([]),
 });
 export type ProductInput = z.input<typeof productInput>;
 
@@ -106,21 +116,21 @@ export async function saveProduct(input: ProductInput, id?: string) {
     const p = productInput.parse(input);
     const values = [
       p.name, p.category_id, p.price, p.unit_label, p.description, p.image_url,
-      p.is_available, p.is_featured, p.tags, JSON.stringify(p.variants),
+      p.is_available, p.is_featured, p.tags, JSON.stringify(p.variants), JSON.stringify(p.choices),
     ];
     if (id) {
       uuid.parse(id);
       const before = await queryOne<{ image_url: string | null }>("select image_url from products where id = $1", [id]);
       await query(
         `update products set name=$1, category_id=$2, price=$3, unit_label=$4, description=$5, image_url=$6,
-                is_available=$7, is_featured=$8, tags=$9, variants=$10::jsonb where id = $11`,
+                is_available=$7, is_featured=$8, tags=$9, variants=$10::jsonb, choices=$11::jsonb where id = $12`,
         [...values, id],
       );
       if (before?.image_url && before.image_url !== p.image_url) await deleteImageIfUnused(before.image_url);
     } else {
       await query(
-        `insert into products (name, category_id, price, unit_label, description, image_url, is_available, is_featured, tags, variants, sort_order)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb, 999)`,
+        `insert into products (name, category_id, price, unit_label, description, image_url, is_available, is_featured, tags, variants, choices, sort_order)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11::jsonb, 999)`,
         values,
       );
     }
@@ -140,6 +150,23 @@ export async function deleteProduct(id: string) {
     uuid.parse(id);
     const row = await queryOne<{ image_url: string | null }>("delete from products where id = $1 returning image_url", [id]);
     if (row?.image_url) await deleteImageIfUnused(row.image_url);
+  });
+}
+
+/** Copies a photo from a Google Drive share link into the store. Returns its URL. */
+export async function importImageFromLink(link: string) {
+  return guarded(async () => {
+    z.string().trim().min(10).max(500).parse(link);
+    const res = await importDriveImage(link);
+    if ("url" in res) return res.url;
+    throw new UserError(
+      {
+        BAD_LINK: "זה לא נראה כמו קישור לקובץ בגוגל דרייב. בדרייב: שלוש נקודות ליד התמונה ← שיתוף ← העתקת קישור.",
+        PRIVATE: "לא הצלחנו לפתוח את התמונה. בדרייב צריך לשתף אותה כ״כל מי שיש לו את הקישור״ ואז להעתיק את הקישור שוב.",
+        NOT_IMAGE: "הקובץ בקישור אינו תמונה.",
+        TOO_LARGE: "התמונה גדולה מדי.",
+      }[res.error],
+    );
   });
 }
 
@@ -182,6 +209,18 @@ export async function reorderCategories(ids: string[]) {
     await query(
       `update categories c set sort_order = o.pos
          from unnest($1::uuid[]) with ordinality as o(id, pos) where c.id = o.id`,
+      [ids],
+    );
+  });
+}
+
+/** The products of one category in their new order (ids). Other categories keep their own numbering. */
+export async function reorderProducts(ids: string[]) {
+  return guarded(async () => {
+    z.array(uuid).min(1).max(300).parse(ids);
+    await query(
+      `update products p set sort_order = o.pos
+         from unnest($1::uuid[]) with ordinality as o(id, pos) where p.id = o.id`,
       [ids],
     );
   });
@@ -253,6 +292,16 @@ const businessInput = z.object({
   pickup_address: z.string().trim().max(160),
   pickup_notes: z.string().trim().max(300),
 });
+
+/** Sets (or, with null, removes) the banner photo shown under the intro on the home page. */
+export async function saveBanner(url: string | null) {
+  return guarded(async () => {
+    z.string().regex(/^\/api\/images\/[0-9a-f-]{36}$/i).nullable().parse(url);
+    const before = await queryOne<{ banner_url: string | null }>("select banner_url from business_settings where id = 1");
+    await query("update business_settings set banner_url = $1 where id = 1", [url]);
+    if (before?.banner_url && before.banner_url !== url) await deleteImageIfUnused(before.banner_url);
+  });
+}
 
 export async function saveBusinessSettings(input: z.input<typeof businessInput>) {
   return guarded(async () => {

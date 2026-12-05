@@ -52,6 +52,9 @@ create table if not exists products (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- Choices that don't change the price: [{"id":"kind","label":"סוג","options":["חלבי","פרווה"]}]
+-- (also added on the fly by src/server/db-core.ts, so a live database gets it without a manual step)
+alter table products add column if not exists choices jsonb not null default '[]'::jsonb;
 create index if not exists products_category_idx on products (category_id, sort_order);
 create or replace trigger products_touch before update on products
   for each row execute function touch_updated_at();
@@ -80,6 +83,7 @@ create table if not exists business_settings (
   updated_at timestamptz not null default now()
 );
 alter table business_settings add column if not exists delivery_notes text not null default '';
+alter table business_settings add column if not exists banner_url text;
 insert into business_settings (id) values (1) on conflict (id) do nothing;
 create or replace trigger settings_touch before update on business_settings
   for each row execute function touch_updated_at();

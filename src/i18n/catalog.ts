@@ -7,7 +7,7 @@ export function tr(text: string, lang: Lang) {
   return lang === "en" ? (catalogEn[text.trim()] ?? text) : text;
 }
 
-export function localizeProduct<P extends Pick<Product, "name" | "description" | "unit_label" | "tags" | "variants">>(p: P, lang: Lang): P {
+export function localizeProduct<P extends Pick<Product, "name" | "description" | "unit_label" | "tags" | "variants" | "choices">>(p: P, lang: Lang): P {
   if (lang === "he") return p;
   return {
     ...p,
@@ -16,6 +16,7 @@ export function localizeProduct<P extends Pick<Product, "name" | "description" |
     unit_label: tr(p.unit_label, lang),
     tags: p.tags.map((t) => tr(t, lang)),
     variants: p.variants.map((v) => ({ ...v, label: tr(v.label, lang) })),
+    choices: p.choices.map((c) => ({ ...c, label: tr(c.label, lang), options: c.options.map((o) => tr(o, lang)) })),
   };
 }
 

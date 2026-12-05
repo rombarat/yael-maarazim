@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Package, Pencil, Search, Star, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Package, Pencil, Search, Star, Trash2 } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
@@ -12,7 +12,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LinkButton } from "@/components/ui/button";
 import { productPriceLabel } from "@/lib/format";
-import { deleteProduct, setProductFlag } from "@/app/admin/actions";
+import { deleteProduct, reorderProducts, setProductFlag } from "@/app/admin/actions";
 import type { Category, Product } from "@/lib/types";
 
 export function ProductsManager({ products: initial, categories }: { products: Product[]; categories: Category[] }) {
@@ -37,6 +37,29 @@ export function ProductsManager({ products: initial, categories }: { products: P
   }, [products, categories, category, query]);
 
   const soldOutCount = products.filter((p) => !p.is_available).length;
+
+  // Order within a category, as shown in the store: only with one category picked and no search.
+  const canReorder = category !== "all" && !query.trim() && visible.length > 1;
+  const [reordering, setReordering] = useState(false);
+
+  const move = async (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= visible.length || reordering) return;
+    const ids = visible.map((p) => p.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    const before = products;
+    const rank = new Map(ids.map((id, i) => [id, i + 1]));
+    setProducts((list) => list.map((p) => (rank.has(p.id) ? { ...p, sort_order: rank.get(p.id)! } : p)));
+    setReordering(true);
+    const res = await reorderProducts(ids);
+    setReordering(false);
+    if (!res.ok) {
+      setProducts(before);
+      toast.error(res.error);
+      return;
+    }
+    router.refresh();
+  };
 
   const patch = async (product: Product, changes: Partial<Pick<Product, "is_available" | "is_featured">>, successMessage: string) => {
     setProducts((list) => list.map((p) => (p.id === product.id ? { ...p, ...changes } : p)));
@@ -117,14 +140,37 @@ export function ProductsManager({ products: initial, categories }: { products: P
 
       <p className="mt-4 text-[14px] text-muted">
         {products.length} מוצרים{soldOutCount > 0 && `, ${soldOutCount} לא זמינים כרגע`}
+        {category === "all" ? " · לשינוי סדר המוצרים בחנות, בחרו קטגוריה" : canReorder && " · החצים משנים את הסדר בחנות"}
       </p>
 
       {visible.length === 0 ? (
         <EmptyState icon={<Search className="size-6" />} title="לא נמצאו מוצרים" body="נסו חיפוש אחר או קטגוריה אחרת." />
       ) : (
         <ul className="mt-3 divide-y divide-line overflow-hidden rounded-[var(--radius-panel)] border border-line bg-white">
-          {visible.map((p) => (
+          {visible.map((p, i) => (
             <li key={p.id} className={clsx("flex items-center gap-3 p-3 md:gap-4 md:p-4", !p.is_available && "bg-[#faf7f5]")}>
+              {canReorder && (
+                <div className="-my-1 flex shrink-0 flex-col">
+                  <button
+                    type="button"
+                    onClick={() => move(i, -1)}
+                    disabled={i === 0 || reordering}
+                    className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink disabled:opacity-25"
+                    aria-label={`הזזת ${p.name} למעלה`}
+                  >
+                    <ChevronUp className="size-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => move(i, 1)}
+                    disabled={i === visible.length - 1 || reordering}
+                    className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink disabled:opacity-25"
+                    aria-label={`הזזת ${p.name} למטה`}
+                  >
+                    <ChevronDown className="size-5" />
+                  </button>
+                </div>
+              )}
               <Link href={`/admin/products/${p.id}`} className="relative size-16 shrink-0 overflow-hidden rounded-[10px] bg-surface md:size-[72px]">
                 {p.image_url && (
                   <Image src={p.image_url} alt="" fill sizes="72px" className={clsx("object-cover", !p.is_available && "opacity-50 grayscale")} />

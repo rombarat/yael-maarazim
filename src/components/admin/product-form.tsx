@@ -16,10 +16,15 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { deleteProduct, discardUpload, saveProduct } from "@/app/admin/actions";
 import { uploadProductImage } from "@/lib/product-images";
-import type { Category, Product, Variant } from "@/lib/types";
+import { DriveLinkImport } from "./drive-link-import";
+import type { Category, ChoiceGroup, Product, Variant } from "@/lib/types";
 import { brand } from "@/config/brand";
 
 const TAG_PRESETS = brand.productTagPresets;
+const CHOICE_PRESETS = brand.choicePresets;
+
+/** "חלבי, פרווה" or "חלבי / פרווה" → ["חלבי", "פרווה"] */
+const splitOptions = (text: string) => [...new Set(text.split(/[,،/\n]/).map((o) => o.trim()).filter(Boolean))];
 
 const priceField = z
   .string()
@@ -36,7 +41,8 @@ const schema = z.object({
 });
 
 type VariantDraft = { id: string; label: string; price: string };
-type Errors = Partial<Record<"name" | "price" | "description" | "unit_label" | "variants" | "image", string>>;
+type ChoiceDraft = { id: string; label: string; options: string };
+type Errors = Partial<Record<"name" | "price" | "description" | "unit_label" | "variants" | "choices" | "image", string>>;
 
 export function ProductForm({ product, categories }: { product?: Product; categories: Category[] }) {
   const router = useRouter();
@@ -54,6 +60,9 @@ export function ProductForm({ product, categories }: { product?: Product; catego
   const [tags, setTags] = useState<string[]>(product?.tags ?? []);
   const [variants, setVariants] = useState<VariantDraft[]>(
     (product?.variants ?? []).map((v) => ({ id: v.id, label: v.label, price: String(v.price) })),
+  );
+  const [choices, setChoices] = useState<ChoiceDraft[]>(
+    (product?.choices ?? []).map((c) => ({ id: c.id, label: c.label, options: c.options.join(", ") })),
   );
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -96,6 +105,13 @@ export function ProductForm({ product, categories }: { product?: Product; catego
       toast.error("יש שדות שצריך לתקן");
       return;
     }
+    const cleanChoices: ChoiceGroup[] = choices.map((c) => ({ id: c.id, label: c.label.trim(), options: splitOptions(c.options) }));
+    const badChoice = cleanChoices.find((c) => !c.label || c.options.length < 2);
+    if (badChoice) {
+      setErrors({ choices: badChoice.label ? `ב״${badChoice.label}״ צריך לפחות שתי אפשרויות, מופרדות בפסיק` : "חסרה כותרת לבחירה" });
+      toast.error("יש שדות שצריך לתקן");
+      return;
+    }
     setErrors({});
     setSaving(true);
 
@@ -115,6 +131,7 @@ export function ProductForm({ product, categories }: { product?: Product; catego
       is_featured: featured,
       tags,
       variants: cleanVariants,
+      choices: cleanChoices,
     };
 
     const res = await saveProduct(row, product?.id);
@@ -201,6 +218,14 @@ export function ProductForm({ product, categories }: { product?: Product; catego
               {errors.image}
             </p>
           )}
+          <DriveLinkImport
+            disabled={uploading}
+            onImported={(url) => {
+              uploadedThisSession.current.push(url);
+              setImageUrl(url);
+              clearError("image");
+            }}
+          />
         </Panel>
 
         <div className="space-y-6">
@@ -355,6 +380,84 @@ export function ProductForm({ product, categories }: { product?: Product; catego
             >
               הוספת אפשרות
             </Button>
+          </Panel>
+
+          <Panel className="p-5">
+            <p className="font-semibold">
+              בחירות ללקוח <span className="font-normal text-muted">(לא חובה, בלי שינוי במחיר)</span>
+            </p>
+            <p className="text-[14px] text-muted">למשל חלבי או פרווה, או טעם שוקולד או וניל. הלקוח חייב לבחור לפני ההוספה לסל, והבחירה מופיעה בהזמנה.</p>
+            {choices.length > 0 && (
+              <ul className="mt-4 space-y-3">
+                {choices.map((c, i) => (
+                  <li key={c.id} className="flex items-start gap-2">
+                    <div className="grid flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+                      <label className="sr-only" htmlFor={`c-label-${i}`}>
+                        כותרת הבחירה
+                      </label>
+                      <Input
+                        id={`c-label-${i}`}
+                        value={c.label}
+                        placeholder="כותרת, למשל: טעם"
+                        maxLength={40}
+                        onChange={(e) => {
+                          setChoices((list) => list.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)));
+                          clearError("choices");
+                        }}
+                      />
+                      <label className="sr-only" htmlFor={`c-options-${i}`}>
+                        האפשרויות, מופרדות בפסיק
+                      </label>
+                      <Input
+                        id={`c-options-${i}`}
+                        value={c.options}
+                        placeholder="אפשרויות בפסיקים: שוקולד, וניל"
+                        onChange={(e) => {
+                          setChoices((list) => list.map((x, j) => (j === i ? { ...x, options: e.target.value } : x)));
+                          clearError("choices");
+                        }}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setChoices((list) => list.filter((_, j) => j !== i))}
+                      className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-alert"
+                      aria-label={`הסרת הבחירה ${c.label || i + 1}`}
+                    >
+                      <X className="size-5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {errors.choices && (
+              <p className="mt-2 text-[14px] text-alert" role="alert">
+                {errors.choices}
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {CHOICE_PRESETS.filter((preset) => !choices.some((c) => c.label.trim() === preset.label)).map((preset) => (
+                <Button
+                  key={preset.label}
+                  variant="ghost"
+                  size="sm"
+                  icon={<Plus className="size-4" />}
+                  onClick={() =>
+                    setChoices((list) => [...list, { id: crypto.randomUUID().slice(0, 8), label: preset.label, options: preset.options.join(", ") }])
+                  }
+                >
+                  {preset.options.join(" / ")}
+                </Button>
+              ))}
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Plus className="size-4" />}
+                onClick={() => setChoices((list) => [...list, { id: crypto.randomUUID().slice(0, 8), label: "", options: "" }])}
+              >
+                בחירה אחרת
+              </Button>
+            </div>
           </Panel>
 
           <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 flex flex-wrap items-center gap-3 border-t border-line bg-[#faf6f3]/95 px-4 py-3 backdrop-blur-md md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">

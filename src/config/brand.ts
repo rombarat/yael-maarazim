@@ -50,7 +50,13 @@ export const brand = {
   } as { image: Img | null } | null,
 
   /** Quick tags offered in the product form (dietary info etc.). */
-  productTagPresets: ["חלבי", "פרווה", "מינימום סוכר", "מינימום פחמימות", "עשיר בחלבון", "בעונה"],
+  productTagPresets: ["חלבי", "פרווה", "מינימום סוכר", "מינימום פחמימות", "עשיר בחלבון", "בעונה", "חגים"],
+
+  /** One-tap customer choices offered in the product form (they don't change the price). */
+  choicePresets: [
+    { label: "חלבי או פרווה", options: ["חלבי", "פרווה"] },
+    { label: "טעם", options: ["שוקולד", "וניל"] },
+  ],
 
   /** Placeholder examples in admin forms, to match the business vocabulary. */
   examples: {

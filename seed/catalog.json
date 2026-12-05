@@ -345,8 +345,15 @@
           "price": 360
         }
       ],
-      "tags": [
-        "חלבי"
+      "choices": [
+        {
+          "id": "kind",
+          "label": "חלבי או פרווה",
+          "options": [
+            "חלבי",
+            "פרווה"
+          ]
+        }
       ]
     },
     {
@@ -629,7 +636,17 @@
       "description": "עוגה עגולה בקוטר כ־24 ס״מ בעיצוב הכותל, עם תפילין משוקולד ושם החוגג.",
       "price": 450,
       "unit_label": "עוגה בקוטר 24 ס״מ",
-      "image": "bar-mitzva.webp"
+      "image": "bar-mitzva.webp",
+      "choices": [
+        {
+          "id": "flavor",
+          "label": "טעם",
+          "options": [
+            "שוקולד",
+            "וניל"
+          ]
+        }
+      ]
     },
     {
       "category": "עוגות לאירועים",
@@ -637,7 +654,17 @@
       "description": "עוגה עגולה בקוטר כ־24 ס״מ עם דריפ, כתר ושם החוגגת.",
       "price": 480,
       "unit_label": "עוגה בקוטר 24 ס״מ",
-      "image": "bat-mitzva.webp"
+      "image": "bat-mitzva.webp",
+      "choices": [
+        {
+          "id": "flavor",
+          "label": "טעם",
+          "options": [
+            "שוקולד",
+            "וניל"
+          ]
+        }
+      ]
     },
     {
       "category": "עוגות לאירועים",
@@ -646,7 +673,35 @@
       "price": 360,
       "unit_label": "עוגה בקוטר 24 ס״מ",
       "image": "cake-ombre-rosettes.webp",
-      "is_featured": true
+      "is_featured": true,
+      "choices": [
+        {
+          "id": "flavor",
+          "label": "טעם",
+          "options": [
+            "שוקולד",
+            "וניל"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "עוגות לאירועים",
+      "name": "עוגה מעוצבת",
+      "description": "עוגה עגולה מעוצבת בקרם חלק, עם דריפ, קישוטים וכיתוב אישי לפי בחירה. הצבעים והעיצוב מותאמים לאירוע.",
+      "price": 0,
+      "unit_label": "עוגה",
+      "image": "cake-designed.webp",
+      "choices": [
+        {
+          "id": "flavor",
+          "label": "טעם",
+          "options": [
+            "שוקולד",
+            "וניל"
+          ]
+        }
+      ]
     },
     {
       "category": "עוגות לאירועים",
@@ -708,7 +763,17 @@
       "description": "ריבועי עוגת שוקולד עם סוכריות צבעוניות וכיתוב אישי לפי בחירה.",
       "price": 240,
       "unit_label": "מגש 25×35 ס״מ",
-      "image": "choc-squares.webp"
+      "image": "choc-squares.webp",
+      "choices": [
+        {
+          "id": "flavor",
+          "label": "טעם",
+          "options": [
+            "שוקולד",
+            "וניל"
+          ]
+        }
+      ]
     },
     {
       "category": "עוגות לאירועים",
@@ -716,7 +781,17 @@
       "description": "עוגה מלבנית גדולה בעיצוב אישי, עם קצפת וקישוטי שוקולד.",
       "price": 400,
       "unit_label": "עוגה 30×40 ס״מ",
-      "image": "cake-large.webp"
+      "image": "cake-large.webp",
+      "choices": [
+        {
+          "id": "flavor",
+          "label": "טעם",
+          "options": [
+            "שוקולד",
+            "וניל"
+          ]
+        }
+      ]
     },
     {
       "category": "עוגות לאירועים",
@@ -736,6 +811,34 @@
           "label": "30×43 ס״מ",
           "price": 315
         }
+      ],
+      "choices": [
+        {
+          "id": "flavor",
+          "label": "טעם",
+          "options": [
+            "שוקולד",
+            "וניל"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "עוגות לאירועים",
+      "name": "קופסת חגיגה משודרגת",
+      "description": "עוגה מלבנית גדולה בקופסה, בעיצוב אישי עם שילוב קרם לבן ושוקולד, פינוקים וכיתוב לבחירה.",
+      "price": 350,
+      "unit_label": "עוגה בקופסה 35×43 ס״מ",
+      "image": "cake-celebration-plus.webp",
+      "choices": [
+        {
+          "id": "flavor",
+          "label": "טעם",
+          "options": [
+            "שוקולד",
+            "וניל"
+          ]
+        }
       ]
     },
     {
@@ -744,7 +847,17 @@
       "description": "עוגת קאפקייק גדולה עם קצפת ונר מספר, ליום הולדת ראשון ולכל חגיגה.",
       "price": 280,
       "unit_label": "עוגה",
-      "image": "cake-smash.webp"
+      "image": "cake-smash.webp",
+      "choices": [
+        {
+          "id": "flavor",
+          "label": "טעם",
+          "options": [
+            "שוקולד",
+            "וניל"
+          ]
+        }
+      ]
     },
     {
       "category": "עוגות לאירועים",
@@ -1346,7 +1459,7 @@
       "name": "סדנת עוגות",
       "description": "מכינים יחד עוגה ומקשטים אותה בקרם, פירות ושוקולדים.",
       "price": 0,
-      "image": "number-ombre.webp"
+      "image": "cake-designed.webp"
     },
     {
       "category": "סדנאות",
@@ -1367,7 +1480,7 @@
       "name": "סדנת עוגיות",
       "description": "אופים ומקשטים עוגיות, ולוקחים הביתה קופסה מלאה.",
       "price": 0,
-      "image": "cd-cake-box.webp"
+      "image": "ws-cookies.webp"
     }
   ],
   "sampleOrders": [],
@@ -1423,12 +1536,14 @@
         "עוגת בר מצווה",
         "עוגת בת מצווה",
         "עוגת אומברה רוזטות",
+        "עוגה מעוצבת",
         "עוגת מספרים פירות ושוקולדים",
         "עוגת מספרים אומברה",
         "עוגת מספרים A3",
         "ריבועי שוקולד",
         "מלבנית גדולה",
         "קופסת חגיגה",
+        "קופסת חגיגה משודרגת",
         "סמאש קייק",
         "עוגת מוס 3 טעמים",
         "עוגת מוס 2 טעמים",
@@ -1544,6 +1659,160 @@
         "category": "מגשי אירוח",
         "name": "מארז מטבלים מחולק",
         "image": "h-dips.webp"
+      },
+      {
+        "category": "מגשי אירוח",
+        "name": "מגש קרואסונים",
+        "image": "h-croissant.webp"
+      },
+      {
+        "category": "מגשי אירוח",
+        "name": "מגש טורטיות",
+        "image": "h-tortilla.webp"
+      },
+      {
+        "category": "סדנאות",
+        "name": "סדנת עוגות",
+        "image": "cake-designed.webp"
+      },
+      {
+        "category": "סדנאות",
+        "name": "סדנת עוגיות",
+        "image": "ws-cookies.webp"
+      },
+      {
+        "category": "סדנאות",
+        "name": "סדנת קינוחים",
+        "image": "ws-desserts.webp"
+      }
+    ],
+    "updates": [
+      {
+        "category": "עוגות לאירועים",
+        "name": "עוגה מעוצבת",
+        "addIfMissing": true,
+        "after": "עוגת אומברה רוזטות"
+      },
+      {
+        "category": "עוגות לאירועים",
+        "name": "קופסת חגיגה משודרגת",
+        "addIfMissing": true,
+        "after": "קופסת חגיגה"
+      },
+      {
+        "category": "עוגות לאירועים",
+        "name": "עוגת בר מצווה",
+        "choices": [
+          {
+            "id": "flavor",
+            "label": "טעם",
+            "options": [
+              "שוקולד",
+              "וניל"
+            ]
+          }
+        ]
+      },
+      {
+        "category": "עוגות לאירועים",
+        "name": "עוגת בת מצווה",
+        "choices": [
+          {
+            "id": "flavor",
+            "label": "טעם",
+            "options": [
+              "שוקולד",
+              "וניל"
+            ]
+          }
+        ]
+      },
+      {
+        "category": "עוגות לאירועים",
+        "name": "עוגת אומברה רוזטות",
+        "choices": [
+          {
+            "id": "flavor",
+            "label": "טעם",
+            "options": [
+              "שוקולד",
+              "וניל"
+            ]
+          }
+        ]
+      },
+      {
+        "category": "עוגות לאירועים",
+        "name": "ריבועי שוקולד",
+        "choices": [
+          {
+            "id": "flavor",
+            "label": "טעם",
+            "options": [
+              "שוקולד",
+              "וניל"
+            ]
+          }
+        ]
+      },
+      {
+        "category": "עוגות לאירועים",
+        "name": "מלבנית גדולה",
+        "choices": [
+          {
+            "id": "flavor",
+            "label": "טעם",
+            "options": [
+              "שוקולד",
+              "וניל"
+            ]
+          }
+        ]
+      },
+      {
+        "category": "עוגות לאירועים",
+        "name": "קופסת חגיגה",
+        "choices": [
+          {
+            "id": "flavor",
+            "label": "טעם",
+            "options": [
+              "שוקולד",
+              "וניל"
+            ]
+          }
+        ]
+      },
+      {
+        "category": "עוגות לאירועים",
+        "name": "סמאש קייק",
+        "choices": [
+          {
+            "id": "flavor",
+            "label": "טעם",
+            "options": [
+              "שוקולד",
+              "וניל"
+            ]
+          }
+        ]
+      },
+      {
+        "category": "קינוחים ועוגות",
+        "name": "כוסיות מוס",
+        "choices": [
+          {
+            "id": "kind",
+            "label": "חלבי או פרווה",
+            "options": [
+              "חלבי",
+              "פרווה"
+            ]
+          }
+        ],
+        "removeTags": [
+          "חלבי"
+        ]
       }
     ]
   }
