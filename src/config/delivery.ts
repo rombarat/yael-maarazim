@@ -19,6 +19,7 @@ const shared: DeliveryArea[] = [
 
 export const deliveryAreas: Record<Lang, DeliveryArea[]> = {
   he: [
+    { id: "kerem-beyavne", he: "כרם ביבנה", en: "Kerem B'Yavne", fee: 0 },
     { id: "kvutzat-yavne", he: "קבוצת יבנה", en: "Kvutzat Yavne", fee: 15 },
     { id: "givat-washington", he: "גבעת וושינגטון", en: "Givat Washington", fee: 15 },
     ...shared,

@@ -188,7 +188,6 @@ const he = {
     info: "מידע",
     legal: { "/terms": "תקנון האתר", "/privacy": "מדיניות פרטיות", "/cookies": "מדיניות עוגיות", "/accessibility": "הצהרת נגישות" } as Record<string, string>,
     cookieSettings: "הגדרות עוגיות",
-    admin: "כניסה לניהול",
   },
 
   cookies: {
@@ -407,7 +406,6 @@ const en: Messages = {
     info: "Information",
     legal: { "/terms": "Terms of use", "/privacy": "Privacy policy", "/cookies": "Cookie policy", "/accessibility": "Accessibility statement" },
     cookieSettings: "Cookie settings",
-    admin: "Admin login",
   },
 
   cookies: {
