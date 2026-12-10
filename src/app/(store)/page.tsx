@@ -54,7 +54,11 @@ export default async function HomePage() {
         )}
         <div className="rounded-[22px] bg-rose px-5 py-8 text-center md:px-12 md:py-12">
           <h1 className="mx-auto max-w-[24ch] font-display text-[27px] md:max-w-[30ch] font-semibold leading-[1.2] text-brand md:text-[46px] md:leading-[1.15]">
-            {t.intro.title}
+            {t.intro.title.split(", ").map((part) => (
+              <span key={part} className="block">
+                {part}
+              </span>
+            ))}
             <span className="mt-1 block text-[22px] text-brand-dark md:text-[34px]">{t.intro.subtitle}</span>
           </h1>
           <p className="mx-auto mt-3 max-w-[56ch] text-[17px] text-ink/80 md:text-[20px]">{t.intro.line}</p>
