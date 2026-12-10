@@ -414,18 +414,23 @@ export async function applyCatalogUpdates(db: Db, catalog: Catalog, { seedDir = 
  * The admin's "update the site" button: applies sync.images and sync.updates once per CATALOG_UPDATE_REV.
  * The store is claimed first, so two clicks (or two tabs) can't apply it twice; on failure the claim is undone.
  */
-export async function applyPendingCatalogUpdate(db: Db) {
+export async function applyPendingCatalogUpdate(db: Db, { force = false } = {}) {
   const [prev] = await db.query<{ rev: string | null }>("select catalog_rev as rev from business_settings where id = 1");
   const claimed = await db.query(
-    "update business_settings set catalog_rev = $1 where id = 1 and catalog_rev is distinct from $1 returning id",
+    `update business_settings set catalog_rev = $1 where id = 1 ${force ? "" : "and catalog_rev is distinct from $1"} returning id`,
     [CATALOG_UPDATE_REV],
   );
   if (claimed.length === 0) return { alreadyApplied: true as const };
   try {
+    // The whole catalog plan, each step safe to repeat: new categories and products, the printed-catalog
+    // alignment (renames, removals, prices, order), then the photo swaps and the latest additions/choices.
     const catalog = await readCatalog();
+    const added = await addMissingFromCatalog(db, catalog);
+    const categories = await renameAndOrderCategories(db, catalog, {});
+    const synced = await syncCatalog(db, catalog);
     const imagesReplaced = await replaceCatalogImages(db, catalog);
     const updates = await applyCatalogUpdates(db, catalog);
-    return { alreadyApplied: false as const, imagesReplaced, updates };
+    return { alreadyApplied: false as const, added, categories, synced, imagesReplaced, updates };
   } catch (e) {
     await db.query("update business_settings set catalog_rev = $1 where id = 1", [prev?.rev ?? null]);
     throw e;
