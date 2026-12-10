@@ -238,7 +238,7 @@ const en: Messages = {
   },
 
   intro: {
-    title: "Fruit designs, hosting platters, desserts and cakes",
+    title: "Fruit designs, Hosting platters, Desserts and cakes",
     subtitle: "Handmade with love",
     line: "Everything is strictly kosher (mehadrin), made from the finest, freshest ingredients.",
     deliveryArea: (area) => `Delivery to ${area}`,
