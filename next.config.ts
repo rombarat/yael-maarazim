@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
     "/api/setup": ["./seed/**/*", "./db/schema.sql"],
     "/api/add-new": ["./seed/**/*"],
     "/api/admin/catalog-update": ["./seed/**/*"],
+    "/api/owner-fix": ["./seed/**/*", "./db/schema.sql"],
     "/api/copy-db": ["./db/schema.sql"],
   },
   images: { formats: ["image/avif", "image/webp"] },
