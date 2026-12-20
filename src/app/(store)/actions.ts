@@ -10,6 +10,7 @@ import { deliveryNoteLine, findDeliveryArea } from "@/config/delivery";
 import { dayPartOf } from "@/lib/pickup";
 import { messages } from "@/i18n/messages";
 import type { ActionResult, Product } from "@/lib/types";
+import { notifyNewOrder } from "@/server/notify";
 
 const orderInput = z.object({
   name: z.string().trim().min(2).max(80),
@@ -85,6 +86,8 @@ export async function placeOrder(input: z.input<typeof orderInput>): Promise<Act
     );
     const orderId = row!.r.id;
     if (picked.length) await labelChoices(orderId, picked, products).catch((e) => console.error("labelling choices failed", e));
+    // Tells the owner right away (email, when set up in Vercel). Never blocks or fails the order.
+    await notifyNewOrder(orderId).catch((e) => console.error("order notification failed", e));
     return { ok: true, data: { id: orderId } };
   } catch (e) {
     const message = e instanceof Error ? e.message : "";
