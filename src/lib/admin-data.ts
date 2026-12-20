@@ -3,7 +3,7 @@ import { iso, query, queryOne } from "@/server/db";
 import type { Order, OrderSummary } from "./types";
 
 const ORDER_SELECT = `
-  select o.id::text, o.order_number, o.customer_name, o.phone, o.notes, o.fulfillment_type, o.delivery_address,
+  select o.id::text, o.order_number, o.customer_name, o.phone, o.email, o.notes, o.fulfillment_type, o.delivery_address,
          o.pickup_date::text as pickup_date, to_char(o.pickup_time, 'HH24:MI') as pickup_time,
          o.status, o.total::float8 as total, ${iso("o.created_at")} as created_at, ${iso("o.updated_at")} as updated_at,
          coalesce((

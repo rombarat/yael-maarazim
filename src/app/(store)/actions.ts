@@ -10,10 +10,13 @@ import { deliveryNoteLine, findDeliveryArea } from "@/config/delivery";
 import { dayPartOf } from "@/lib/pickup";
 import { messages } from "@/i18n/messages";
 import type { ActionResult, Product } from "@/lib/types";
+import { notifyNewOrder } from "@/server/notify";
 
 const orderInput = z.object({
   name: z.string().trim().min(2).max(80),
   phone: z.string().max(20),
+  /** Optional. Saved with the order for the owner; place_order() doesn't take it. */
+  email: z.union([z.literal(""), z.string().trim().toLowerCase().max(120).email()]).default(""),
   /** Text for a greeting card that goes with the order. */
   greeting: z.string().trim().max(250).default(""),
   notes: z.string().max(300),
@@ -84,7 +87,10 @@ export async function placeOrder(input: z.input<typeof orderInput>): Promise<Act
       [o.name, o.phone, notes, o.date, o.time, JSON.stringify(o.items), o.fulfillment, address],
     );
     const orderId = row!.r.id;
+    if (o.email) await query("update orders set email = $1 where id = $2", [o.email, orderId]).catch((e) => console.error("saving email failed", e));
     if (picked.length) await labelChoices(orderId, picked, products).catch((e) => console.error("labelling choices failed", e));
+    // Tells the owner right away (email, when set up in Vercel). Never blocks or fails the order.
+    await notifyNewOrder(orderId).catch((e) => console.error("order notification failed", e));
     return { ok: true, data: { id: orderId } };
   } catch (e) {
     const message = e instanceof Error ? e.message : "";

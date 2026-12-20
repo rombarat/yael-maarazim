@@ -82,6 +82,8 @@ export type Order = {
   order_number: number;
   customer_name: string;
   phone: string;
+  /** Optional, from the checkout (orders before Dec 2026 have none). */
+  email: string | null;
   notes: string;
   fulfillment_type: "pickup" | "delivery";
   delivery_address: string | null;

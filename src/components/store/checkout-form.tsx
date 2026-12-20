@@ -34,6 +34,7 @@ const makeSchema = (e: CheckoutErrors) =>
       .string()
       .transform((v) => v.replace(/[^\d+]/g, "").replace(/^\+972/, "0"))
       .refine((v) => /^0\d{8,9}$/.test(v), e.phone),
+    email: z.union([z.literal(""), z.string().trim().max(120, e.email).email(e.email)]),
     greeting: z.string().trim().max(250, e.greeting),
     notes: z.string().max(300, e.notes),
     date: z.string({ error: e.date }),
@@ -43,10 +44,10 @@ const makeSchema = (e: CheckoutErrors) =>
     accepted: z.literal(true, { error: e.accepted }),
   });
 
-type ErrorKey = "name" | "phone" | "greeting" | "notes" | "pickup" | "area" | "address" | "accepted";
+type ErrorKey = "name" | "phone" | "email" | "greeting" | "notes" | "pickup" | "area" | "address" | "accepted";
 type Errors = Partial<Record<ErrorKey, string>>;
 /** Order of the fields on the page, to scroll to the first problem. */
-const FIELD_ORDER: ErrorKey[] = ["area", "address", "pickup", "name", "phone", "greeting", "notes", "accepted"];
+const FIELD_ORDER: ErrorKey[] = ["area", "address", "pickup", "name", "phone", "email", "greeting", "notes", "accepted"];
 
 export function CheckoutForm({ settings, blocked }: { settings: BusinessSettings; blocked: BlockedDate[] }) {
   const router = useRouter();
@@ -66,6 +67,7 @@ export function CheckoutForm({ settings, blocked }: { settings: BusinessSettings
   const [time, setTime] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [greeting, setGreeting] = useState("");
   const [notes, setNotes] = useState("");
   const [fulfillment, setFulfillment] = useState<"pickup" | "delivery">("pickup");
@@ -101,6 +103,7 @@ export function CheckoutForm({ settings, blocked }: { settings: BusinessSettings
     const parsed = schema.safeParse({
       name,
       phone,
+      email: email.trim(),
       greeting,
       notes,
       date: date ?? undefined,
@@ -132,6 +135,7 @@ export function CheckoutForm({ settings, blocked }: { settings: BusinessSettings
     const res = await placeOrder({
       name: parsed.data.name,
       phone: parsed.data.phone,
+      email: parsed.data.email,
       greeting: parsed.data.greeting,
       notes: parsed.data.notes,
       date: parsed.data.date,
@@ -352,6 +356,24 @@ export function CheckoutForm({ settings, blocked }: { settings: BusinessSettings
                 if (errors.phone) setErrors((er) => ({ ...er, phone: undefined }));
               }}
               invalid={!!errors.phone}
+            />
+          </Field>
+          <Field label={c.email} htmlFor="email" optional optionalLabel={c.optional} error={errors.email}>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              dir="ltr"
+              className={lang === "en" ? "text-left" : "text-right"}
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errors.email) setErrors((er) => ({ ...er, email: undefined }));
+              }}
+              invalid={!!errors.email}
+              maxLength={120}
             />
           </Field>
           <Field label={c.greeting} htmlFor="greeting" optional optionalLabel={c.optional} error={errors.greeting} hint={c.greetingHint}>
