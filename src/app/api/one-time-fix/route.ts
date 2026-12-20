@@ -1,12 +1,13 @@
-import { timingSafeEqual } from "node:crypto";
 import { CATALOG_UPDATE_REV } from "@/config/catalog-update";
 import { getDb } from "@/server/db";
 import { shrinkImage } from "@/server/images";
 
 /**
  * Temporary, preview-only fix for Yael's live store (Dec 20). Never merged to main.
- * GET ?token=<ONE_TIME_FIX_TOKEN>            → JSON report, changes nothing
- * GET ?token=<ONE_TIME_FIX_TOKEN>&apply=1    → applies the fixes below (safe to repeat), then reports
+ * Runs only on a preview build of this branch in Yael's own Vercel project, which Vercel Authentication
+ * keeps to her team members; 404 everywhere else (production, other projects, local).
+ * GET            → JSON report, changes nothing
+ * GET ?apply=1   → applies the fixes below (safe to repeat), then reports
  *  - flavour choice (chocolate / vanilla) on the round and rectangular event cakes, not mousse or cheese cakes
  *  - dairy / parve choice on the mousse cups
  *  - marks the old "update the site" catalog button as done, so it can't add duplicate cakes under old names
@@ -28,18 +29,17 @@ const FLAVOR_CAKES = [
   "עוגת עגולה מעוצבת",
 ];
 
-function tokenOk(given: string | null) {
-  const token = process.env.ONE_TIME_FIX_TOKEN;
-  if (!token || token.length < 24 || !given) return false;
-  const a = Buffer.from(given);
-  const b = Buffer.from(token);
-  return a.length === b.length && timingSafeEqual(a, b);
+function allowed() {
+  return (
+    process.env.VERCEL_ENV === "preview" &&
+    process.env.VERCEL_GIT_COMMIT_REF === "yael-dec20-datafix" &&
+    process.env.VERCEL_PROJECT_PRODUCTION_URL === "www.metukim-beahava.com"
+  );
 }
 
 export async function GET(request: Request) {
-  if (process.env.VERCEL_ENV === "production" || !process.env.ONE_TIME_FIX_TOKEN) return new Response("Not found", { status: 404 });
+  if (!allowed()) return new Response("Not found", { status: 404 });
   const url = new URL(request.url);
-  if (!tokenOk(url.searchParams.get("token"))) return new Response("Unauthorized", { status: 401 });
   const db = await getDb();
   const done: Record<string, unknown> = {};
 
