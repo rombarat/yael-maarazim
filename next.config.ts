@@ -11,7 +11,9 @@ const nextConfig: NextConfig = {
     "/api/admin/catalog-update": ["./seed/**/*"],
     "/api/copy-db": ["./db/schema.sql"],
   },
-  images: { formats: ["image/avif", "image/webp"] },
+  // Serve photos as they are: Vercel's free image-resizing quota (5,000 a month) ran out on Dec 16
+  // and every new size after that failed, so product photos stopped showing.
+  images: { unoptimized: true },
 };
 
 export default nextConfig;

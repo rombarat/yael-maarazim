@@ -5,7 +5,32 @@ export const IMAGE_PREFIX = "/api/images/";
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-export async function saveImage(bytes: Uint8Array, contentType: string) {
+/** Longest side of a stored photo. Photos are served as they are (no Vercel resizing), so keep them light. */
+const MAX_SIDE = 1600;
+
+/**
+ * Shrinks a photo to at most MAX_SIDE px and re-encodes it as JPEG (quality 82) when that saves space.
+ * Falls back to the original bytes if sharp is unavailable or the image can't be read.
+ */
+export async function shrinkImage(bytes: Uint8Array, contentType: string): Promise<{ bytes: Uint8Array; contentType: string }> {
+  if (bytes.length < 250 * 1024) return { bytes, contentType };
+  try {
+    const sharp = (await import("sharp")).default;
+    const out = await sharp(bytes, { failOn: "none" })
+      .rotate()
+      .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 82, mozjpeg: true })
+      .toBuffer();
+    return out.length < bytes.length ? { bytes: new Uint8Array(out), contentType: "image/jpeg" } : { bytes, contentType };
+  } catch (e) {
+    console.error("shrinkImage failed, keeping the original", e);
+    return { bytes, contentType };
+  }
+}
+
+export async function saveImage(original: Uint8Array, originalType: string) {
+  const { bytes, contentType } = await shrinkImage(original, originalType);
   const row = await queryOne<{ id: string }>(
     "insert into images (content_type, data) values ($1, decode($2, 'base64')) returning id::text",
     [contentType, Buffer.from(bytes).toString("base64")],
