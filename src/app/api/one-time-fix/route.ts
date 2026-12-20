@@ -33,7 +33,7 @@ function allowed() {
   return (
     process.env.VERCEL_ENV === "preview" &&
     process.env.VERCEL_GIT_COMMIT_REF === "yael-dec20-datafix" &&
-    process.env.VERCEL_PROJECT_PRODUCTION_URL === "www.metukim-beahava.com"
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "").endsWith("metukim-beahava.com")
   );
 }
 
