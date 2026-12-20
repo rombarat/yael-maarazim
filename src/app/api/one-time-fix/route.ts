@@ -4,7 +4,7 @@ import type { BlockedDate, BusinessSettings } from "@/lib/types";
 
 /**
  * Temporary, preview-only diagnostic for Yael's store (Dec 20): why can't an order be placed for tomorrow?
- * Read-only. Runs only on a preview build of this branch in Yael's own Vercel project.
+ * ?apply=lead12 sets the lead time to 12 hours; otherwise read-only. Runs only on a preview build of this branch in Yael's own Vercel project.
  */
 function allowed() {
   return (
@@ -14,9 +14,13 @@ function allowed() {
   );
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!allowed()) return new Response("Not found", { status: 404 });
   const db = await getDb();
+  // Rom asked (Dec 20) to shorten the order lead time from 24 to 12 hours.
+  if (new URL(request.url).searchParams.get("apply") === "lead12") {
+    await db.query("update business_settings set min_lead_hours = 12 where id = 1");
+  }
   const [s] = await db.query<BusinessSettings & { db_now: string; db_tz_now: string }>(
     `select weekly_hours, min_lead_hours, max_days_ahead, slot_interval_minutes, accepting_orders, time_zone, delivery_enabled,
             now()::text as db_now, (now() at time zone time_zone)::text as db_tz_now from business_settings where id = 1`,
