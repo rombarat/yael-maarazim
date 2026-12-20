@@ -158,6 +158,11 @@ export function OrderDetail({ order, today }: { order: Order; today: string }) {
           <p className="tabular mt-1 text-[20px] font-bold" dir="ltr" style={{ textAlign: "right" }}>
             {formatPhone(order.phone)}
           </p>
+          {order.email && (
+            <a href={`mailto:${order.email}`} className="mt-1 block break-all text-[15px] text-brand hover:underline" dir="ltr" style={{ textAlign: "right" }}>
+              {order.email}
+            </a>
+          )}
           <div className="mt-4 grid grid-cols-2 gap-2">
             <a href={telHref(order.phone)} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line font-semibold hover:bg-surface">
               <Phone className="size-[18px]" />

@@ -31,6 +31,7 @@ export async function notifyNewOrder(orderId: string) {
   const rows: [string, string][] = [
     ["שם", order.customer_name],
     ["טלפון", formatPhone(order.phone)],
+    ...(order.email ? ([["מייל", order.email]] as [string, string][]) : []),
     [order.fulfillment_type === "delivery" ? "משלוח" : "איסוף", when],
     ...(order.delivery_address ? ([["כתובת", order.delivery_address]] as [string, string][]) : []),
     ["סה״כ", `₪${order.total}`],

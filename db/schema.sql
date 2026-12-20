@@ -115,6 +115,7 @@ create table if not exists orders (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table orders add column if not exists email text;
 create index if not exists orders_status_idx on orders (status, pickup_date);
 create index if not exists orders_created_idx on orders (created_at desc);
 create or replace trigger orders_touch before update on orders

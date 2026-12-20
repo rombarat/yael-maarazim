@@ -64,6 +64,7 @@ async function createPglite(): Promise<Db> {
 const LATE_COLUMNS: { table: string; column: string; ddl: string }[] = [
   { table: "products", column: "choices", ddl: "alter table products add column if not exists choices jsonb not null default '[]'::jsonb" },
   { table: "business_settings", column: "banner_url", ddl: "alter table business_settings add column if not exists banner_url text" },
+  { table: "orders", column: "email", ddl: "alter table orders add column if not exists email text" },
   { table: "business_settings", column: "catalog_rev", ddl: "alter table business_settings add column if not exists catalog_rev text" },
 ];
 
