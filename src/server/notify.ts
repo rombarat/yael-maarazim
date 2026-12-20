@@ -6,17 +6,18 @@ import { dayPartOf } from "@/lib/pickup";
 import { messages } from "@/i18n/messages";
 
 /**
- * Emails the owner as soon as an order comes in, through Resend's HTTP API (free plan: 3,000 emails a month,
- * no package needed). Turned on by two Vercel environment variables, and does nothing while either is missing:
- *  - RESEND_API_KEY      the key from resend.com → API Keys
- *  - ORDER_NOTIFY_EMAIL  where to send (with Resend's shared sender, it must be the email the Resend account uses)
- * Optional: ORDER_NOTIFY_FROM, once a domain is verified in Resend (e.g. "הזמנות <orders@example.com>").
+ * Tells the owner as soon as an order comes in: posts the ready-made email (subject + HTML) to a Google Apps Script
+ * web app, which sends it from the owner's Gmail (see docs/order-email-apps-script.md). Turned on by one Vercel
+ * environment variable, ORDER_WEBHOOK_URL (the web app's /exec URL), and does nothing while it is missing.
  * The order is already saved, so a failure here is only logged.
  */
 export async function notifyNewOrder(orderId: string) {
-  const key = process.env.RESEND_API_KEY;
-  const to = process.env.ORDER_NOTIFY_EMAIL;
-  if (!key || !to) return;
+  const url = process.env.ORDER_WEBHOOK_URL;
+  if (!url) return;
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) {
+    console.error("ORDER_WEBHOOK_URL must be the Apps Script web app's https://script.google.com/macros/s/…/exec URL");
+    return;
+  }
   const order = await getOrder(orderId);
   if (!order) return;
 
@@ -42,16 +43,13 @@ ${order.notes ? `<div style="white-space:pre-line"><b>הערות:</b> ${esc(orde
 ${site ? `<p><a href="${site}/admin/orders/${order.id}">לפתוח את ההזמנה בניהול</a></p>` : ""}
 </div>`;
 
-  const res = await fetch("https://api.resend.com/emails", {
+  // Apps Script answers a POST with a redirect to its result page; the email is already sent by then.
+  const res = await fetch(url, {
     method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: process.env.ORDER_NOTIFY_FROM || `${brand.name} <onboarding@resend.dev>`,
-      to: [to],
-      subject: `הזמנה חדשה #${order.order_number} – ${order.customer_name}, ${when}`,
-      html,
-    }),
-    signal: AbortSignal.timeout(8000),
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ subject: `הזמנה חדשה #${order.order_number} – ${order.customer_name}, ${when}`, html, name: brand.name }),
+    redirect: "manual",
+    signal: AbortSignal.timeout(10000),
   });
-  if (!res.ok) console.error("order email failed", res.status, (await res.text()).slice(0, 300));
+  if (res.status >= 400) console.error("order email failed", res.status, (await res.text()).slice(0, 300));
 }
