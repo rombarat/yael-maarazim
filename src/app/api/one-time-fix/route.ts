@@ -17,9 +17,10 @@ function allowed() {
 export async function GET(request: Request) {
   if (!allowed()) return new Response("Not found", { status: 404 });
   const db = await getDb();
-  // Rom asked (Dec 20) to shorten the order lead time from 24 to 12 hours.
-  if (new URL(request.url).searchParams.get("apply") === "lead12") {
-    await db.query("update business_settings set min_lead_hours = 12 where id = 1");
+  // Rom asked (Dec 20) to shorten the order lead time: first to 12 hours, then to none (same-day orders).
+  const apply = new URL(request.url).searchParams.get("apply");
+  if (apply === "lead12" || apply === "lead0") {
+    await db.query("update business_settings set min_lead_hours = $1 where id = 1", [apply === "lead0" ? 0 : 12]);
   }
   const [s] = await db.query<BusinessSettings & { db_now: string; db_tz_now: string }>(
     `select weekly_hours, min_lead_hours, max_days_ahead, slot_interval_minutes, accepting_orders, time_zone, delivery_enabled,
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
   const days = getPickupDays(s, blocked, now);
   const checks = [];
   for (const d of days.slice(0, 3)) {
-    for (const t of d.slots.slice(0, 3)) {
+    for (const t of [...d.slots.slice(0, 2), ...d.slots.slice(-1)]) {
       const [r] = await db.query<Record<string, unknown>>(
         `select
            exists (select 1 from blocked_dates where date = $1::date) as blocked,
