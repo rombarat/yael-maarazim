@@ -9,11 +9,11 @@ export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_SIDE = 1600;
 
 /**
- * Shrinks a photo to at most MAX_SIDE px and re-encodes it as JPEG (quality 82) when that saves space.
+ * Shrinks a photo over 500 KB to at most MAX_SIDE px as JPEG (quality 82), when that saves at least a fifth.
  * Falls back to the original bytes if sharp is unavailable or the image can't be read.
  */
 export async function shrinkImage(bytes: Uint8Array, contentType: string): Promise<{ bytes: Uint8Array; contentType: string }> {
-  if (bytes.length < 250 * 1024) return { bytes, contentType };
+  if (bytes.length < 500 * 1024) return { bytes, contentType };
   try {
     const sharp = (await import("sharp")).default;
     const out = await sharp(bytes, { failOn: "none" })
@@ -22,7 +22,7 @@ export async function shrinkImage(bytes: Uint8Array, contentType: string): Promi
       .flatten({ background: "#ffffff" })
       .jpeg({ quality: 82, mozjpeg: true })
       .toBuffer();
-    return out.length < bytes.length ? { bytes: new Uint8Array(out), contentType: "image/jpeg" } : { bytes, contentType };
+    return out.length < bytes.length * 0.8 ? { bytes: new Uint8Array(out), contentType: "image/jpeg" } : { bytes, contentType };
   } catch (e) {
     console.error("shrinkImage failed, keeping the original", e);
     return { bytes, contentType };
