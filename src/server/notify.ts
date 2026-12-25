@@ -44,7 +44,8 @@ ${order.notes ? `<div style="white-space:pre-line"><b>הערות:</b> ${esc(orde
 ${site ? `<p><a href="${site}/admin/orders/${order.id}">לפתוח את ההזמנה בניהול</a></p>` : ""}
 </div>`;
 
-  // Apps Script answers a POST with a redirect to its result page; the email is already sent by then.
+  // Apps Script answers a successful POST with a 302 to its result page (the email is already sent by then).
+  // A script error comes back as a 200 HTML error page instead, so anything but a redirect is logged.
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -52,5 +53,6 @@ ${site ? `<p><a href="${site}/admin/orders/${order.id}">לפתוח את ההזמ
     redirect: "manual",
     signal: AbortSignal.timeout(10000),
   });
-  if (res.status >= 400) console.error("order email failed", res.status, (await res.text()).slice(0, 300));
+  if (res.status >= 300 && res.status < 400) console.log("order email handed to Apps Script", order.order_number, res.status);
+  else console.error("order email failed", order.order_number, res.status, (await res.text()).replace(/\s+/g, " ").slice(0, 500));
 }

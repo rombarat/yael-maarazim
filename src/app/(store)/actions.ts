@@ -90,7 +90,7 @@ export async function placeOrder(input: z.input<typeof orderInput>): Promise<Act
     if (o.email) await query("update orders set email = $1 where id = $2", [o.email, orderId]).catch((e) => console.error("saving email failed", e));
     if (picked.length) await labelChoices(orderId, picked, products).catch((e) => console.error("labelling choices failed", e));
     // Tells the owner right away (email, when set up in Vercel). Never blocks or fails the order.
-    await notifyNewOrder(orderId).catch((e) => console.error("order notification failed", e));
+    await notifyNewOrder(orderId).catch((e) => console.error("order notification failed", orderId, e));
     return { ok: true, data: { id: orderId } };
   } catch (e) {
     const message = e instanceof Error ? e.message : "";
