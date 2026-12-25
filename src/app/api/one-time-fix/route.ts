@@ -46,5 +46,6 @@ export async function GET(request: Request) {
   }
   const emailColumn = await query("select column_name, data_type from information_schema.columns where table_name = 'orders' and column_name = 'email'");
   const orderCount = await query("select count(*)::int as n, count(email)::int as with_email from orders");
-  return Response.json({ emailColumn, orderCount, settings: s, blocked, now, days: days.slice(0, 4), checks }, { headers: { "cache-control": "no-store" } });
+  const recentOrders = await query("select order_number, status, to_char(created_at at time zone 'Asia/Jerusalem', 'YYYY-MM-DD HH24:MI') as created_il, fulfillment_type from orders where created_at > now() - interval '7 days' order by created_at desc limit 20");
+  return Response.json({ recentOrders, emailColumn, orderCount, settings: s, blocked, now, days: days.slice(0, 4), checks }, { headers: { "cache-control": "no-store" } });
 }
