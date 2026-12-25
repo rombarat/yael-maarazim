@@ -53,6 +53,18 @@ ${site ? `<p><a href="${site}/admin/orders/${order.id}">לפתוח את ההזמ
     redirect: "manual",
     signal: AbortSignal.timeout(10000),
   });
-  if (res.status >= 300 && res.status < 400) console.log("order email handed to Apps Script", order.order_number, res.status);
-  else console.error("order email failed", order.order_number, res.status, (await res.text()).replace(/\s+/g, " ").slice(0, 500));
+  const clip = (t: string) => t.replace(/\s+/g, " ").slice(0, 500);
+  if (res.status < 300 || res.status >= 400) {
+    console.error("order email failed", order.order_number, res.status, clip(await res.text()));
+    return;
+  }
+  // The redirect leads to what doPost returned ("ok", or "error: …" from the script's own catch). Reading it only
+  // fetches that saved answer; it doesn't run the script again.
+  const location = res.headers.get("location") ?? "";
+  let answer = "(no answer page)";
+  if (/^https:\/\/script\.googleusercontent\.com\//.test(location)) {
+    answer = clip(await (await fetch(location, { signal: AbortSignal.timeout(8000) })).text()).slice(0, 200);
+  }
+  if (/^ok\b/i.test(answer)) console.log("order email sent", order.order_number);
+  else console.error("order email: Apps Script answered", order.order_number, answer);
 }
