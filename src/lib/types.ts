@@ -60,6 +60,8 @@ export type BusinessSettings = {
   delivery_notes: string;
   /** Wide photo under the intro on the home page; null hides it. */
   banner_url: string | null;
+  /** Photo shown when a link to the site is shared (WhatsApp, Facebook…). null = the default in public/brand. */
+  share_image_url: string | null;
 };
 
 export type BlockedDate = { date: string; reason: string };

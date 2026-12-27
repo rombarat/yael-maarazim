@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { SiteHeader } from "@/components/store/site-header";
 import { SiteFooter } from "@/components/store/site-footer";
 import { CartDrawer } from "@/components/store/cart-drawer";
@@ -13,6 +14,19 @@ import { dirOf } from "@/i18n";
 import { getLang } from "@/i18n/server";
 
 export const dynamic = "force-dynamic";
+
+/** Link previews (WhatsApp, Facebook…) show the share photo the owner picked in the admin settings, if she picked one. */
+export async function generateMetadata(): Promise<Metadata> {
+  const share = (await getSettings()).share_image_url;
+  if (!share) return {};
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const image = { url: `/api/share-image?v=${share.split("/").pop()}`, width: 1200, height: 630 };
+  return {
+    ...(host && { metadataBase: new URL(`https://${host}`) }),
+    openGraph: { images: [image] },
+    twitter: { card: "summary_large_image", images: [image.url] },
+  };
+}
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const [settings, products, categories, lang] = await Promise.all([getSettings(), getProducts(), getCategories(), getLang()]);

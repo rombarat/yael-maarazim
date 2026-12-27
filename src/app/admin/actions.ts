@@ -303,6 +303,16 @@ export async function saveBanner(url: string | null) {
   });
 }
 
+/** Sets (or, with null, goes back to the default) the photo shown when a link to the site is shared. */
+export async function saveShareImage(url: string | null) {
+  return guarded(async () => {
+    z.string().regex(/^\/api\/images\/[0-9a-f-]{36}$/i).nullable().parse(url);
+    const before = await queryOne<{ share_image_url: string | null }>("select share_image_url from business_settings where id = 1");
+    await query("update business_settings set share_image_url = $1 where id = 1", [url]);
+    if (before?.share_image_url && before.share_image_url !== url) await deleteImageIfUnused(before.share_image_url);
+  });
+}
+
 export async function saveBusinessSettings(input: z.input<typeof businessInput>) {
   return guarded(async () => {
     const b = businessInput.parse(input);

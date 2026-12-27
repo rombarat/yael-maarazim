@@ -27,7 +27,7 @@ export async function getProductsByIds(ids: string[]): Promise<Product[]> {
 export async function getSettings(): Promise<BusinessSettings> {
   const row = await queryOne<BusinessSettings>(
     `select phone, email, instagram_url, facebook_url, pickup_address, pickup_notes, accepting_orders, closed_message,
-            min_lead_hours, max_days_ahead, slot_interval_minutes, weekly_hours, time_zone, delivery_enabled, delivery_notes, banner_url
+            min_lead_hours, max_days_ahead, slot_interval_minutes, weekly_hours, time_zone, delivery_enabled, delivery_notes, banner_url, share_image_url
        from business_settings where id = 1`,
   );
   if (!row) throw new Error("business_settings row missing: run `npm run db:setup`");

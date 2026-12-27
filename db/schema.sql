@@ -86,6 +86,7 @@ alter table business_settings add column if not exists delivery_notes text not n
 alter table business_settings add column if not exists banner_url text;
 -- Which catalog update (src/config/catalog-update.ts) this store already received from the admin button.
 alter table business_settings add column if not exists catalog_rev text;
+alter table business_settings add column if not exists share_image_url text;
 insert into business_settings (id) values (1) on conflict (id) do nothing;
 create or replace trigger settings_touch before update on business_settings
   for each row execute function touch_updated_at();

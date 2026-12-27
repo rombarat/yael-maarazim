@@ -47,7 +47,7 @@ export async function loadImage(id: string) {
   return row ? { contentType: row.content_type, bytes: Buffer.from(row.b64, "base64") } : null;
 }
 
-/** Removes a stored image once no product, category or the site banner points at it. Static /public paths are ignored. */
+/** Removes a stored image once no product, category, the site banner or the share photo points at it. Static /public paths are ignored. */
 export async function deleteImageIfUnused(url: string) {
   if (!url.startsWith(IMAGE_PREFIX)) return;
   const id = url.slice(IMAGE_PREFIX.length);
@@ -56,7 +56,7 @@ export async function deleteImageIfUnused(url: string) {
     `delete from images where id = $1
        and not exists (select 1 from products where image_url = $2)
        and not exists (select 1 from categories where image_url = $2)
-       and not exists (select 1 from business_settings where banner_url = $2)`,
+       and not exists (select 1 from business_settings where banner_url = $2 or share_image_url = $2)`,
     [id, url],
   );
 }
