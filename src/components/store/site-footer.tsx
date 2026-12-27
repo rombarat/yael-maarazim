@@ -118,10 +118,36 @@ export function SiteFooter({ settings, lang }: { settings: BusinessSettings; lan
         </div>
       </div>
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-[1200px] items-center px-4 py-5 text-[13px] text-[#c4a9a5] md:px-8">
+        <div className="mx-auto flex max-w-[1200px] flex-col items-start gap-4 px-4 py-5 text-[13px] text-[#c4a9a5] md:px-8">
           <span>© {new Date().getFullYear()} {t.brandName}</span>
+          <DeveloperCredit lang={lang} />
         </div>
       </div>
     </footer>
+  );
+}
+
+/** The site builder's credit under the copyright line: opens a WhatsApp chat with Rom with a ready message. */
+const DEVELOPER_WHATSAPP = "972525970972";
+const DEVELOPER_MESSAGE = "היי רום, ראיתי את האתר של מתוקים באהבה ואשמח לשמוע פרטים על בניית אתר לעסק שלי.";
+
+function DeveloperCredit({ lang }: { lang: Lang }) {
+  const en = lang === "en";
+  return (
+    <a
+      href={`https://wa.me/${DEVELOPER_WHATSAPP}?text=${encodeURIComponent(DEVELOPER_MESSAGE)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group flex flex-col gap-1 rounded-xl border border-white/10 px-4 py-2.5 leading-snug transition-colors duration-200 hover:border-white/25 hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
+    >
+      <span>
+        {en ? "Website design & development: " : "עיצוב ופיתוח האתר: "}
+        <span className="font-semibold text-white/85 transition-colors group-hover:text-white">{en ? "Rom Barat" : "רום באראט"}</span>
+      </span>
+      <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-white/80 transition-colors group-hover:text-white">
+        <WhatsAppIcon className="size-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
+        {en ? "Want a website like this for your business? Let's talk!" : "רוצים אתר כזה לעסק שלכם? בואו נדבר!"}
+      </span>
+    </a>
   );
 }
