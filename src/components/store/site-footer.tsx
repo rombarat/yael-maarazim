@@ -16,12 +16,12 @@ export function SiteFooter({ settings, lang }: { settings: BusinessSettings; lan
   const hours = summarizeHours(settings.weekly_hours, t.weekdays);
   return (
     <footer className="mt-24 bg-brand text-[#fbeeee]">
-      <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-14 text-center md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-8">
+      <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-8">
         <div>
-          <div className="mx-auto flex size-28 items-center justify-center rounded-full bg-white p-2">
+          <div className="flex size-28 items-center justify-center rounded-full bg-white p-2">
             <Image src={brand.badge.src} alt={lang === "en" ? "Yael Metukim Be'ahava logo" : brand.badge.alt} width={brand.badge.width} height={brand.badge.height} className="h-full w-auto" />
           </div>
-          <p className="mx-auto mt-4 max-w-xs text-[15px] leading-relaxed text-white/70">{t.footer.blurb}</p>
+          <p className="mt-4 max-w-xs text-[15px] leading-relaxed text-white/70">{t.footer.blurb}</p>
         </div>
 
         {(settings.phone || settings.email) && (
@@ -72,7 +72,7 @@ export function SiteFooter({ settings, lang }: { settings: BusinessSettings; lan
           {(settings.instagram_url || settings.facebook_url) && (
             <>
               <h2 className="font-display text-[22px] text-white">{t.footer.follow}</h2>
-              <ul className="mt-3 flex justify-center gap-2">
+              <ul className="mt-3 flex gap-2">
                 {settings.instagram_url && (
                   <li>
                     <a
